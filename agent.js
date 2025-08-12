@@ -5,6 +5,8 @@ const urlInput = document.getElementById('url-input');
 const loadBtn = document.getElementById('load-btn');
 const iframe = document.getElementById('target-iframe');
 const browserUrl = document.getElementById('browser-url');
+const proxyBtn = document.getElementById('proxy-btn');
+const proxyStatus = document.getElementById('proxy-status');
 
 const startAgentBtn = document.getElementById('start-agent-btn');
 const stopAgentBtn = document.getElementById('stop-agent-btn');
@@ -20,11 +22,22 @@ const previewCtx = imagePreview.getContext('2d');
 let isAgentRunning = false;
 let conversationHistory = [];
 const MAX_HISTORY = 6;
+const PROXIES = [
+    { name: 'Direct', url: null },
+    { name: 'thingproxy.freeboard.io', url: 'https://thingproxy.freeboard.io/fetch/' }
+];
+let currentProxyIndex = 0;
 
 // --- Event Listeners ---
 loadBtn.addEventListener('click', loadUrl);
 startAgentBtn.addEventListener('click', startAgent);
 stopAgentBtn.addEventListener('click', stopAgent);
+
+proxyBtn.addEventListener('click', () => {
+    currentProxyIndex = (currentProxyIndex + 1) % PROXIES.length;
+    proxyStatus.textContent = `Proxy: ${PROXIES[currentProxyIndex].name}`;
+    loadUrl();
+});
 
 iframe.addEventListener('load', () => {
     try {
@@ -33,7 +46,9 @@ iframe.addEventListener('load', () => {
             browserUrl.textContent = url;
         }
     } catch (e) {
-        browserUrl.textContent = "Loaded (cross-origin)";
+        // When a proxied URL is loaded, its origin is different.
+        // We'll display the original requested URL instead of the proxied one.
+        browserUrl.textContent = urlInput.value;
     }
 });
 
@@ -43,7 +58,12 @@ function loadUrl() {
     if (!url.startsWith('http')) {
         url = 'https://' + url;
     }
-    iframe.src = url;
+    
+    const proxy = PROXIES[currentProxyIndex].url;
+    const finalUrl = proxy ? proxy + url : url;
+    
+    console.log(`Loading URL: ${finalUrl}`);
+    iframe.src = finalUrl;
 }
 
 async function startAgent() {
@@ -70,7 +90,7 @@ async function agentLoop() {
         aiThinking.textContent = "Capturing screen...";
         const imageDataUrl = await captureIframeContent();
         if (!imageDataUrl) {
-            aiThinking.textContent = "Failed to capture content.";
+            aiThinking.textContent = "Failed to capture content. Try a different proxy.";
             stopAgent();
             return;
         }
@@ -107,23 +127,40 @@ async function agentLoop() {
 }
 
 async function captureIframeContent() {
+    const proxy = PROXIES[currentProxyIndex].url;
+    const commonOptions = {
+        useCORS: true,
+        allowTaint: true,
+        scale: 0.5 // Reduce size for faster processing
+    };
+
     try {
-        // Use html2canvas to capture the content of the iframe's body.
-        // This works for same-origin iframes. Cross-origin will be blocked.
-        // A full solution might require a browser extension or backend service.
-        const canvas = await html2canvas(iframe.contentWindow.document.body, {
-            useCORS: true,
-            allowTaint: true,
-            scale: 0.5 // Reduce size for faster processing
-        });
+        // First, attempt capture directly. This is fastest and works for same-origin content.
+        console.log("Attempting capture without proxy...");
+        const canvas = await html2canvas(iframe.contentWindow.document.body, commonOptions);
+        console.log("Capture successful without proxy.");
         return canvas.toDataURL('image/jpeg', 0.8);
     } catch (e) {
-        console.error("Could not capture iframe content:", e);
-        alert("Could not capture iframe content. This is likely due to cross-origin restrictions. Please try a websim URL hosted on the same domain.");
-        return null;
+        console.warn("Capture without proxy failed, trying with proxy if available.", e);
+        // If it fails and a proxy is selected, try again with the proxy.
+        // The proxy helps fetch cross-origin resources (images, fonts) inside the iframe.
+        if (proxy) {
+            try {
+                console.log(`Attempting capture with proxy: ${proxy}`);
+                const canvas = await html2canvas(iframe.contentWindow.document.body, { ...commonOptions, proxy });
+                console.log("Capture successful with proxy.");
+                return canvas.toDataURL('image/jpeg', 0.8);
+            } catch (proxyError) {
+                console.error(`Capture with proxy ${proxy} also failed:`, proxyError);
+                alert("Could not capture iframe content even with a proxy. The site might be too complex, or the proxy could be down.");
+                return null;
+            }
+        } else {
+             alert("Could not capture iframe content. This is likely due to cross-origin restrictions. Please try loading the URL with a proxy.");
+             return null;
+        }
     }
 }
-
 
 async function getAIAction(imageDataUrl) {
     const systemPrompt = `You are a web browsing assistant. Your goal is to explore the given webpage screenshot and decide on the next action.
@@ -242,7 +279,5 @@ function clickAtCoords(x, y) {
     }
 }
 
-
 // Initial load
 loadUrl();
-
