@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Websim AI Agent</title>
+    <link rel="stylesheet" href="style.css">
+    <script type="importmap">
+      {
+        "imports": {
+          "html2canvas": "https://esm.sh/html2canvas@1.4.1"
+        }
+      }
+    </script>
+</head>
+<body>
+    <div id="container">
+        <header>
+            <h1>Websim AI Agent</h1>
+            <p>An AI that can learn to browse and use any websim.</p>
+        </header>
+
+        <div id="controls">
+            <input type="text" id="url-input" placeholder="Enter a websim URL (e.g., https://websim.com/p/PROJECT_ID)" value="https://websim.com/p/liven-real-life-fawn-P2PJBQG8EaFhGj8gCTrR">
+            <button id="load-btn">Load</button>
+        </div>
+
+        <main id="main-content">
+            <div id="browser-window">
+                <div id="browser-header">
+                    <div id="browser-dots">
+                        <span class="dot red"></span>
+                        <span class="dot yellow"></span>
+                        <span class="dot green"></span>
+                    </div>
+                    <div id="browser-url"></div>
+                </div>
+                <div id="iframe-container">
+                    <iframe id="target-iframe" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+                    <div id="click-overlay" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none;"></div>
+                </div>
+            </div>
+            
+            <div id="agent-panel">
+                <h2>AI Control Panel</h2>
+                <div id="agent-controls">
+                    <button id="start-agent-btn">Start AI</button>
+                    <button id="stop-agent-btn" disabled>Stop AI</button>
+                    <button id="record-btn">Start Recording</button>
+                    <button id="stop-record-btn" disabled>Stop Recording</button>
+                </div>
+                <div id="status-container">
+                    <h3>AI Status</h3>
+                    <div id="ai-status">
+                        <p><strong>Current Goal:</strong> <span id="ai-goal">Not started.</span></p>
+                        <p><strong>Last Action:</strong> <span id="ai-action">None.</span></p>
+                        <p><strong>Thinking:</strong> <span id="ai-thinking">Idle.</span></p>
+                    </div>
+                </div>
+                 <div id="preview-container">
+                    <h3>AI's View</h3>
+                    <canvas id="image-preview"></canvas>
+                </div>
+                <div id="recordings-container">
+                    <h3>Recordings</h3>
+                    <ul id="recordings-list"></ul>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script type="module" src="agent.js"></script>
+    <script type="module" src="recorder.js"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
+
